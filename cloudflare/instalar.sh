@@ -4,6 +4,11 @@
 # Pode rodar quantas vezes quiser: o que já existe é reaproveitado.
 # No fim grava o endereço do servidor em ../config.js (o app lê de lá).
 set -euo pipefail
+# Limpa a chave colada (espaços, quebras de linha, aspas, "Bearer").
+CLOUDFLARE_API_TOKEN=$(printf '%s' "${CLOUDFLARE_API_TOKEN:-}" | tr -d '[:space:]"'"'" | sed 's/^Bearer//I')
+CLOUDFLARE_ACCOUNT_ID=$(printf '%s' "${CLOUDFLARE_ACCOUNT_ID:-}" | tr -d '[:space:]"'"'")
+export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
+[ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::O segredo CLOUDFLARE_API_TOKEN está vazio."; exit 1; }
 API="${CF_API:-https://api.cloudflare.com/client/v4}"
 NOME="pallozzi"
 ORIGENS="https://dannistur.github.io"
@@ -17,7 +22,7 @@ msgs() { echo "$1" | jq -r '[.errors[]?.message] | join("; ")'; }
 # 1. Conta
 if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
   r=$(cf GET "/accounts?per_page=5")
-  ok "$r" || erro "A chave do Cloudflare não funcionou: $(msgs "$r"). Confira o segredo CLOUDFLARE_API_TOKEN."
+  ok "$r" || erro "A chave do Cloudflare não funcionou: $(msgs "$r"). Confira se colou o valor da chave (não o nome nem o ID) no segredo CLOUDFLARE_API_TOKEN. A chave tem ${#CLOUDFLARE_API_TOKEN} caracteres."
   CLOUDFLARE_ACCOUNT_ID=$(echo "$r" | jq -r '.result[0].id // empty')
   [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || erro "Não achei a conta. Crie também o segredo CLOUDFLARE_ACCOUNT_ID (Account ID do painel do Cloudflare)."
 fi
