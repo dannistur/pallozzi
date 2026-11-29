@@ -276,7 +276,7 @@ async function nuvemInit(){if(!API)return;let ok=false;try{const r=await fetch(A
  if(!NV.tok){if(!(NV.skip>Date.now()))showLogin();return}
  if(NV.dirty)push();else pull()}
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
-function blank(){return{cfg:{ini:6,fim:22,dur:60,dias:[1,2,3,4,5,6],venc:10,vencMes:'seg',pix:PIX,pixNome:'Eduardo Pallozzi',aviso:30,cinco:'igual',locais:['Centro Esportivo','Portal do Lago','Pq. da Floresta']},alunos:[],reg:{},extras:[],pagos:{},env:{},demo:false,ver:3}}
+function blank(){return{cfg:{ini:6,fim:22,dur:60,dias:[1,2,3,4,5,6],venc:10,vencMes:'seg',pix:PIX,pixNome:'Eduardo Pallozzi',aviso:30,cinco:'cobra',locais:['Centro Esportivo','Portal do Lago','Pq. da Floresta']},alunos:[],reg:{},extras:[],pagos:{},env:{},demo:false,ver:3}}
 
 function slots(){const c=S.cfg,r=[];for(let m=c.ini*60;m+c.dur<=c.fim*60;m+=c.dur)r.push(pad(m/60|0)+':'+pad(m%60));return r}
 const byId=id=>S.alunos.find(a=>a.id===id);
@@ -303,10 +303,10 @@ function occ(a,y,m){const out=[],n=new Date(y,m+1,0).getDate();
 const r2=x=>Math.round(x*100)/100;
 const num=x=>Number(String(x??'').replace(',','.'))||0;
 function cnt(a,from,to){let n=0;for(let d=pd(from);ymd(d)<=to;d=addD(d,1))for(const h of a.hor)if(h.d===d.getDay())n++;return n}
-function pro(a,y,m){const f=ymd(new Date(y,m,1)),l=ymd(new Date(y,m+1,0)),v=num(a.valor),per=4*Math.max(1,a.hor.length),unit=v/per,full=cnt(a,f,l),cinco=full>per,base=S.cfg.cinco==='cobra'&&cinco?r2(unit*full):v;
+function pro(a,y,m){const f=ymd(new Date(y,m,1)),l=ymd(new Date(y,m+1,0)),v=num(a.valor),per=4*Math.max(1,a.hor.length),unit=v/per,full=cnt(a,f,l),cinco=full>per,cobra5=cinco&&S.cfg.cinco==='cobra'&&!a.fixo4,base=cobra5?r2(unit*full):v;
  if(a.inicio&&a.inicio>l)return{meta:0,val:0,prop:false,de:full,unit,cinco:false};
- if(!a.inicio||a.inicio<=f)return{meta:full,val:base,prop:false,de:full,unit,cinco};
- const meta=cnt(a,a.inicio,l);return{meta,val:full?r2(base*meta/full):0,prop:true,de:full,unit,cinco}}
+ if(!a.inicio||a.inicio<=f)return{meta:full,val:base,prop:false,de:full,unit,cinco,cobra5};
+ const meta=cnt(a,a.inicio,l);return{meta,val:full?r2(base*meta/full):0,prop:true,de:full,unit,cinco,cobra5}}
 function stat(a,y,m){const o=occ(a,y,m),c={dada:0,chuva:0,falta:0,late:0};for(const x of o)if(c[x.st]!==undefined)c[x.st]++;
  const p=pro(a,y,m),extra=Math.max(0,c.dada-p.meta);
  return{o,...c,...p,extra,extraVal:r2(extra*p.unit),total:r2(p.val+extra*p.unit)}}
@@ -316,7 +316,7 @@ function msgTxt(a,y,m){const s=stat(a,y,m),c=S.cfg,ds=k=>s.o.filter(o=>o.st===k)
  const L=[`Olá, ${first(a)}! 🎾`,`Resumo das suas aulas de tênis de ${MN[m]}/${y}:`,'',line('Aulas dadas',ds('dada'))];
  if(s.chuva)L.push(line('Chuva',ds('chuva')));if(s.falta)L.push(line('Faltas',ds('falta')));
  const fut=s.o.filter(o=>!o.st).length;if(fut)L.push(`Ainda tem ${fut} aula${fut>1?'s':''} marcada${fut>1?'s':''} este mês`);
- L.push('',s.prop?`Mensalidade proporcional (começou dia ${pd(a.inicio).getDate()}, ${s.meta} de ${s.de} aulas): ${brl(s.val)}`:s.cinco?`Mensalidade (mês com ${s.de} aulas): ${brl(s.val)}`:`Mensalidade: ${brl(s.val)}`);
+ L.push('',s.prop?`Mensalidade proporcional (começou dia ${pd(a.inicio).getDate()}, ${s.meta} de ${s.de} aulas): ${brl(s.val)}`:s.cinco?(s.cobra5?`Mensalidade (mês com ${s.de} aulas: ${s.de} × ${brl(s.unit)}): ${brl(s.val)}`:`Mensalidade (mês com ${s.de} aulas, valor fixo): ${brl(s.val)}`):`Mensalidade: ${brl(s.val)}`);
  if(s.extra)L.push(`Aulas a mais: ${s.extra} × ${brl(s.extraVal/s.extra)} = ${brl(s.extraVal)}`);
  L.push(`*Total a pagar: ${brl(s.total)}*`,`Vencimento: ${dueDate(a,y,m)}`);
  if(c.pix)L.push(`Pix: ${c.pix}${c.pixNome?' ('+c.pixNome+')':''}`);
@@ -359,7 +359,7 @@ function vMes(){const y=UI.m.getFullYear(),m=UI.m.getMonth();
  let body='';
  if(UI.mm==='aluno'){
   body=locPills()+SRCH()+LEG+sorted().filter(qf).map(a=>{const s=stat(a,y,m);if(!s.o.length)return'';const meta=s.meta,tags=[];
-   if(s.prop)tags.push(`<span class="tag info">Entrou dia ${pd(a.inicio).getDate()}: ${meta} de ${s.de} aulas no mês</span>`);else if(s.cinco)tags.push(`<span class="tag info">Mês com ${s.de} aulas</span>`);
+   if(s.prop)tags.push(`<span class="tag info">Entrou dia ${pd(a.inicio).getDate()}: ${meta} de ${s.de} aulas no mês</span>`);else if(s.cinco)tags.push(`<span class="tag info">Mês com ${s.de} aulas · ${s.cobra5?'cobra '+s.de:'valor fixo'}</span>`);
    if(s.dada>meta)tags.push(`<span class="tag plus">+${s.dada-meta} aula${s.dada-meta>1?'s':''} a mais</span>`);
    else if(s.dada===meta)tags.push('<span class="tag ok">Completo</span>');
    if(s.chuva)tags.push(`<span class="tag rain">${s.chuva} de chuva</span>`);
@@ -398,7 +398,7 @@ function vGanhos(){const y=UI.m.getFullYear(),m=UI.m.getMonth(),last=ymd(new Dat
  for(const a of l){const t=stat(a,y,m).total;tot+=t;if(S.pagos[ym+'|'+a.id])rec+=t}
  const nf=l.filter(a=>!S.pagos[ym+'|'+a.id]).length;
  const rows=l.filter(qf).filter(a=>UI.pf!=='falta'||!S.pagos[ym+'|'+a.id]).map(a=>{const s=stat(a,y,m),p=!!S.pagos[ym+'|'+a.id],sent=!!S.env[sentK(y,m,a.id)];
-  const det=[s.prop?`${brl(s.val)} proporcional (${s.meta} de ${s.de} aulas)`:`Mensalidade ${brl(s.val)}${s.cinco?` (mês com ${s.de} aulas)`:''}`];if(s.extra)det.push(`+ ${s.extra} aula${s.extra>1?'s':''} a mais ${brl(s.extraVal)}`);det.push('· vence '+dueDate(a,y,m));if(sent)det.push('<br><span class="sent">Resumo enviado</span>');
+  const det=[s.prop?`${brl(s.val)} proporcional (${s.meta} de ${s.de} aulas)`:`Mensalidade ${brl(s.val)}${s.cinco?(s.cobra5?` (mês com ${s.de} aulas)`:` (valor fixo, mês com ${s.de} aulas)`):''}`];if(s.extra)det.push(`+ ${s.extra} aula${s.extra>1?'s':''} a mais ${brl(s.extraVal)}`);det.push('· vence '+dueDate(a,y,m));if(sent)det.push('<br><span class="sent">Resumo enviado</span>');
   return`<div class="card"><div style="display:flex;gap:12px;align-items:center">${av(a)}<div style="flex:1"><div class="mst"><span class="nmx">${loc(a)}${esc(a.nome)}</span><span class="cnt">${brl(s.total)}</span></div><small>${det.join(' ').replace('&lt;br&gt;','<br>')}</small></div></div>
   <div class="vrow"><label for="v_${esc(a.id)}">Paga por mês R$</label><input type="number" id="v_${esc(a.id)}" inputmode="decimal" step="0.01" min="0" data-val="${esc(a.id)}" value="${esc(a.valor||'')}" placeholder="0,00"></div>
   <div class="btns" style="margin-top:10px"><button class="btn" data-msg="${esc(a.id)}|${y}|${m}">${sent?'Mandar de novo':'Mandar resumo'}</button><button class="pay ${p?'on':''}" data-pay="${esc(ym+'|'+a.id)}">${p?'Pago':'Marcar pago'}</button></div></div>`}).join('');
@@ -451,6 +451,7 @@ function drawForm(){const a=draft,sl=slots();
  <label for="fNome">Nome</label><input type="text" id="fNome" value="${esc(a.nome)}" autocomplete="off">
  <label for="fCel">Celular (WhatsApp)</label><input type="tel" id="fCel" value="${esc(a.cel)}" placeholder="(19) 99999-9999">
  <label for="fVal">Paga por mês R$</label><input type="number" id="fVal" inputmode="decimal" value="${esc(a.valor)}">
+ <label style="display:flex;gap:10px;align-items:center;font-weight:600;margin-top:10px"><input type="checkbox" id="fFixo" style="width:26px;height:26px;flex:none" ${a.fixo4?'checked':''}>Cobrar sempre 4 aulas, mesmo nos meses de 5</label>
  <div class="btns" style="margin-top:0"><div><label for="fIni">Começa em</label><input type="date" id="fIni" value="${esc(a.inicio)}"></div><div><label for="fVc">Vence todo dia</label><input type="number" id="fVc" inputmode="numeric" min="1" max="31" placeholder="${S.cfg.venc}" value="${esc(a.venc||'')}"></div></div>
  <p class="hint" id="proHint"></p>
  <label>Horários fixos na semana</label>
@@ -459,13 +460,13 @@ function drawForm(){const a=draft,sl=slots();
  <label for="fObs">Observação</label><textarea id="fObs" rows="2">${esc(a.obs)}</textarea>
  <div class="btns"><button class="btn" data-close="1">Cancelar</button><button class="btn pri" data-save="1">Salvar</button>${a.isNew?'':`<button class="btn del" data-del="${esc(a.id)}" style="grid-column:1/-1">Excluir este aluno</button>`}</div>`);hint()}
 function hint(){const el=$('#proHint');if(!el||!draft)return;grab();const d=pd(draft.inicio||TODAY),y=d.getFullYear(),m=d.getMonth(),p=pro(draft,y,m),full=p.de;
- el.textContent=!draft.hor.length?'Coloque pelo menos um horário fixo.':p.prop?`Entra no meio de ${MN[m]}: faltam ${p.meta} de ${full} aulas até o fim do mês. ${p.val?`Paga ${brl(p.val)} (proporcional).`:'Coloque a mensalidade pra ver o valor proporcional.'}`:`Mês cheio em ${MN[m]}: ${full} aulas${p.cinco?' (mês com 5 semanas)':''}${p.val?', '+brl(p.val):''}.`}
+ el.textContent=!draft.hor.length?'Coloque pelo menos um horário fixo.':p.prop?`Entra no meio de ${MN[m]}: faltam ${p.meta} de ${full} aulas até o fim do mês. ${p.val?`Paga ${brl(p.val)} (proporcional).`:'Coloque a mensalidade pra ver o valor proporcional.'}`:`Mês cheio em ${MN[m]}: ${full} aulas${p.cinco?(p.cobra5?' (mês de 5, cobra a 5ª)':' (mês de 5, valor fixo de 4)'):''}${p.val?', '+brl(p.val):''}.`}
 function msgForm(id,y,m){const a=byId(id);if(!a)return;const t=msgTxt(a,y,m),link=wa(a.cel);
  open(`<h2>Resumo pra ${esc(first(a))}</h2><p class="info mut">Confira a mensagem. Dá pra mudar o texto antes de mandar.</p>
  <textarea id="msgT" rows="14" data-cel="${esc(a.cel)}" style="margin-top:10px">${esc(t)}</textarea>
  ${link?`<div class="btns"><a class="btn zap" id="msgGo" data-k="${esc(sentK(y,m,a.id))}" href="${esc(link+'?text='+encodeURIComponent(t))}" target="_blank" rel="noopener">Abrir no WhatsApp</a></div>`:'<p class="info">Cadastre o celular do aluno pra mandar pelo WhatsApp.</p>'}
  <div class="btns"><button class="btn" data-copymsg="1">Copiar mensagem</button><button class="btn" data-close="1">Fechar</button></div>`)}
-function grab(){if(!draft||!$('#fNome'))return;draft.nome=$('#fNome').value;draft.cel=$('#fCel').value;draft.valor=$('#fVal').value;draft.inicio=$('#fIni').value||TODAY;draft.venc=$('#fVc').value;draft.obs=$('#fObs').value;
+function grab(){if(!draft||!$('#fNome'))return;draft.nome=$('#fNome').value;draft.cel=$('#fCel').value;draft.valor=$('#fVal').value;draft.inicio=$('#fIni').value||TODAY;draft.venc=$('#fVc').value;draft.fixo4=!!($('#fFixo')&&$('#fFixo').checked);draft.obs=$('#fObs').value;
  document.querySelectorAll('[data-hd]').forEach(s=>draft.hor[s.dataset.hd].d=Number(s.value));document.querySelectorAll('[data-hh]').forEach(s=>draft.hor[s.dataset.hh].h=s.value)}
 function saveAluno(){grab();const a=draft;if(!a.nome.trim()){toast('Escreva o nome do aluno');return}
  const isNew=a.isNew;delete a.isNew;if(a.fotoNova){a.fv=Date.now();if(nuvemOn()){NV.fq=[...new Set([...(NV.fq||[]),a.id])];nvSave()}}delete a.fotoNova;a.venc=Number(a.venc)||'';a.nome=a.nome.trim();a.hor=a.hor.filter((h,i,l)=>l.findIndex(z=>z.d===h.d&&z.h===h.h)===i);a.valor=Number(String(a.valor).replace(',','.'))||0;
@@ -490,7 +491,7 @@ function cfgForm(){const c=S.cfg,hs=Array.from({length:19},(_,i)=>i+5);
  <div class="btns" style="margin-top:0"><div><label for="cV">Vencimento: dia</label><input type="number" id="cV" inputmode="numeric" min="1" max="31" value="${c.venc||10}"></div>
  <div><label for="cVm">Cobra no</label><select id="cVm"><option value="seg" ${c.vencMes!=='mesmo'?'selected':''}>Mês seguinte</option><option value="mesmo" ${c.vencMes==='mesmo'?'selected':''}>Mesmo mês</option></select></div></div>
  <label for="cL">Locais onde dá aula (separe por vírgula)</label><input type="text" id="cL" value="${esc((c.locais||[]).join(', '))}">
- <label for="cC">Mês com 5 aulas (5 semanas)</label><select id="cC"><option value="igual" ${c.cinco!=='cobra'?'selected':''}>Cobra o mesmo valor</option><option value="cobra" ${c.cinco==='cobra'?'selected':''}>Cobra a 5ª aula a mais</option></select>
+ <label for="cC">Mês com 5 aulas (5 semanas)</label><select id="cC"><option value="cobra" ${c.cinco!=='igual'?'selected':''}>Cobra a 5ª aula (padrão)</option><option value="igual" ${c.cinco==='igual'?'selected':''}>Cobra sempre 4 (mesmo valor)</option></select>
  <label for="cA">Dia de mandar o fechamento (avisa no app)</label><input type="number" id="cA" inputmode="numeric" min="1" max="31" value="${c.aviso||30}">
  <label for="cP">Chave Pix (vai no resumo)</label><input type="text" id="cP" value="${esc(c.pix||'')}" placeholder="CPF, celular ou e-mail">
  <label for="cPn">Nome que aparece no Pix</label><input type="text" id="cPn" value="${esc(c.pixNome||'')}">
@@ -553,7 +554,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  if(D.pay){if(S.pagos[D.pay])delete S.pagos[D.pay];else S.pagos[D.pay]=true;save();render();return}
  if(D.csave){const i=Number($('#cI').value),f=Number($('#cF').value);if(f<=i){toast('O fim tem que ser depois do começo');return}
   const dias=[...document.querySelectorAll('[data-cd]')].filter(x=>x.checked).map(x=>Number(x.dataset.cd));if(!dias.length){toast('Escolha pelo menos um dia');return}
-  S.cfg={ini:i,fim:f,dur:Number($('#cD').value),dias,venc:Math.min(31,Math.max(1,Number($('#cV').value)||10)),vencMes:$('#cVm').value,pix:$('#cP').value.trim(),pixNome:$('#cPn').value.trim(),aviso:Math.min(31,Math.max(1,Number($('#cA').value)||30)),cinco:$('#cC').value,locais:$('#cL').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,8)};save();close();render();toast('Ajustes salvos');return}
+  S.cfg={ini:i,fim:f,dur:Number($('#cD').value),dias,venc:Math.min(31,Math.max(1,Number($('#cV').value)||10)),vencMes:$('#cVm').value,pix:$('#cP').value.trim(),pixNome:$('#cPn').value.trim(),aviso:Math.min(31,Math.max(1,Number($('#cA').value)||30)),cinco:$('#cC').value,cincoOk:1,locais:$('#cL').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,8)};save();close();render();toast('Ajustes salvos');return}
  if(D.bk==='copy'){navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast('Cópia copiada. Cole numa conversa sua no WhatsApp.'),()=>toast('Não deu pra copiar neste aparelho'));return}
  if(D.bk==='file'){try{const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='aulas-pallozzi-'+TODAY+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(_){toast('Use "Copiar cópia" neste aparelho')}return}
  if(D.bk==='restore'){restore($('#bkT').value);return}
@@ -588,7 +589,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)cl
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['semana','mes','alunos','vagas','ganhos'].includes(h)){UI.t=h;render()}});
 
 /* ---------- start ---------- */
-S=load();if(!S||(S.demo&&S.ver!==3))S=seed();S=Object.assign(blank(),S);S.cfg=Object.assign(blank().cfg,S.cfg);if(!S.cfg.pix||S.cfg.pix==='(19) 99000-0000'){S.cfg.pix=PIX;S.cfg.pixNome=S.cfg.pixNome||'Eduardo Pallozzi'}localSave();
+S=load();if(!S||(S.demo&&S.ver!==3))S=seed();S=Object.assign(blank(),S);S.cfg=Object.assign(blank().cfg,S.cfg);if(!S.cfg.cincoOk)S.cfg.cinco='cobra';if(!S.cfg.pix||S.cfg.pix==='(19) 99000-0000'){S.cfg.pix=PIX;S.cfg.pixNome=S.cfg.pixNome||'Eduardo Pallozzi'}localSave();
 try{UI.free=localStorage.getItem(KEY+'_free')!=='0'}catch(_){}
 let st=new Date();for(let i=0;i<7&&!S.cfg.dias.includes(st.getDay());i++)st=addD(st,1);UI.d=ymd(st);
 UI.m=new Date(new Date().getFullYear(),new Date().getMonth(),1);
