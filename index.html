@@ -184,7 +184,7 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const TODAY=ymd(new Date());
 const PIX='celular (19) 98899-0747';
 let S=null,mem=null,tt=0;
-const UI={t:'semana',d:null,m:null,mm:'aluno',q:'',free:true};
+const UI={t:'semana',d:null,m:null,mm:'aluno',q:'',free:true,pf:'todos'};
 
 function load(){try{const t=localStorage.getItem(KEY);if(t)return JSON.parse(t)}catch(e){}return mem}
 function save(){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não consegui salvar neste aparelho. Faça um backup nos ajustes.')}}
@@ -264,10 +264,12 @@ function vSemana(){
 
 function mnav(){const m=UI.m;return`<div class="nav"><button class="nb" data-mv="-1" aria-label="Mês anterior">‹</button><b>${cap(MN[m.getMonth()])} ${m.getFullYear()}</b><button class="nb" data-mv="1" aria-label="Próximo mês">›</button></div>`}
 const LEG=`<div class="leg"><span><i style="background:var(--ok)"></i>Aula dada</span><span><i style="background:var(--rain)"></i>Chuva</span><span><i style="background:var(--miss)"></i>Faltou</span><span><i style="border:2px dashed var(--miss)"></i>Não marcada</span><span><i style="border:2px solid var(--line)"></i>Ainda vai ter</span></div>`;
+const qf=a=>{const q=UI.q.trim().toLowerCase();return!q||a.nome.toLowerCase().includes(q)||String(a.cel).includes(q)};
+const SRCH=()=>`<input type="search" id="q" placeholder="Procurar pelo nome" value="${esc(UI.q)}" style="margin:0 0 12px">`;
 function vMes(){const y=UI.m.getFullYear(),m=UI.m.getMonth();
  let body='';
  if(UI.mm==='aluno'){
-  body=LEG+sorted().map(a=>{const s=stat(a,y,m);if(!s.o.length)return'';const meta=s.meta,tags=[];
+  body=SRCH()+LEG+sorted().filter(qf).map(a=>{const s=stat(a,y,m);if(!s.o.length)return'';const meta=s.meta,tags=[];
    if(s.prop)tags.push(`<span class="tag info">Entrou dia ${pd(a.inicio).getDate()}: ${meta} de ${s.de} aulas no mês</span>`);else if(s.cinco)tags.push(`<span class="tag info">Mês com ${s.de} aulas</span>`);
    if(s.dada>meta)tags.push(`<span class="tag plus">+${s.dada-meta} aula${s.dada-meta>1?'s':''} a mais</span>`);
    else if(s.dada===meta)tags.push('<span class="tag ok">Completo</span>');
@@ -303,13 +305,17 @@ function vagasTxt(){const fm=freeMap();return'Horários livres para aulas de tê
 
 function vGanhos(){const y=UI.m.getFullYear(),m=UI.m.getMonth(),last=ymd(new Date(y,m+1,0)),ym=y+'-'+pad(m+1);
  const l=sorted().filter(a=>(a.inicio||'')<=last);let tot=0,rec=0;
- const rows=l.map(a=>{const s=stat(a,y,m),p=!!S.pagos[ym+'|'+a.id],sent=!!S.env[sentK(y,m,a.id)];tot+=s.total;if(p)rec+=s.total;
+ for(const a of l){const t=stat(a,y,m).total;tot+=t;if(S.pagos[ym+'|'+a.id])rec+=t}
+ const nf=l.filter(a=>!S.pagos[ym+'|'+a.id]).length;
+ const rows=l.filter(qf).filter(a=>UI.pf!=='falta'||!S.pagos[ym+'|'+a.id]).map(a=>{const s=stat(a,y,m),p=!!S.pagos[ym+'|'+a.id],sent=!!S.env[sentK(y,m,a.id)];
   const det=[s.prop?`${brl(s.val)} proporcional (${s.meta} de ${s.de} aulas)`:`Mensalidade ${brl(s.val)}${s.cinco?` (mês com ${s.de} aulas)`:''}`];if(s.extra)det.push(`+ ${s.extra} aula${s.extra>1?'s':''} a mais ${brl(s.extraVal)}`);det.push('· vence '+dueDate(a,y,m));if(sent)det.push('<br><span class="sent">Resumo enviado</span>');
   return`<div class="card"><div style="display:flex;gap:12px;align-items:center">${av(a)}<div style="flex:1"><div class="mst"><span class="nmx">${esc(a.nome)}</span><span class="cnt">${brl(s.total)}</span></div><small>${det.join(' ').replace('&lt;br&gt;','<br>')}</small></div></div>
   <div class="vrow"><label for="v_${esc(a.id)}">Paga por mês R$</label><input type="number" id="v_${esc(a.id)}" inputmode="decimal" step="0.01" min="0" data-val="${esc(a.id)}" value="${esc(a.valor||'')}" placeholder="0,00"></div>
   <div class="btns" style="margin-top:10px"><button class="btn" data-msg="${esc(a.id)}|${y}|${m}">${sent?'Mandar de novo':'Mandar resumo'}</button><button class="pay ${p?'on':''}" data-pay="${esc(ym+'|'+a.id)}">${p?'Pago':'Marcar pago'}</button></div></div>`}).join('');
  return mnav()+`<div class="hero"><div>Total a receber do mês</div><div class="v">${brl(tot)}</div><div>${l.length} aluno${l.length!==1?'s':''} · média ${brl(l.length?tot/l.length:0)}</div>
- <div class="split"><div>Já recebido<b>${brl(rec)}</b></div><div>Falta receber<b>${brl(tot-rec)}</b></div></div></div>${(()=>{const f=falta(y,m).length;return f?`<button class="btn zap" style="width:100%;margin-bottom:14px" data-fila="${y}|${m}">Mandar resumo pra todos (${f} faltando)</button>`:''})()}${rows||'<p class="empty">Nenhum aluno neste mês.</p>'}`}
+ <div class="split"><div>Já recebido<b>${brl(rec)}</b></div><div>Falta receber<b>${brl(tot-rec)}</b></div></div></div>${(()=>{const f=falta(y,m).length;return f?`<button class="btn zap" style="width:100%;margin-bottom:14px" data-fila="${y}|${m}">Mandar resumo pra todos (${f} faltando)</button>`:''})()}
+ <div class="row" style="margin-bottom:10px"><button class="pill ${UI.pf!=='falta'?'on':''}" data-pf="todos">Todos (${l.length})</button><button class="pill ${UI.pf==='falta'?'on':''}" data-pf="falta">Falta pagar (${nf})</button></div>
+ ${SRCH()}${rows||'<p class="empty">Ninguém aqui.</p>'}`}
 
 const sentK=(y,m,id)=>y+'-'+pad(m+1)+'|'+id;
 function fechaMes(){const n=new Date(),d=n.getDate(),y=n.getFullYear(),m=n.getMonth(),ad=Math.min(S.cfg.aviso||30,new Date(y,m+1,0).getDate());
@@ -425,6 +431,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  if(D.wk){UI.d=ymd(addD(pd(UI.d),Number(D.wk)));render();return}
  if(D.mv){UI.m=new Date(UI.m.getFullYear(),UI.m.getMonth()+Number(D.mv),1);render();return}
  if(D.mm){UI.mm=D.mm;render();return}
+ if(D.pf){UI.pf=D.pf;render();return}
  if(D.tg){UI.free=!UI.free;try{localStorage.setItem(KEY+'_free',UI.free?'1':'0')}catch(_){}render();return}
  if(D.st){if(S.reg[D.k]===D.st)delete S.reg[D.k];else S.reg[D.k]=D.st;save();render();return}
  if(D.open){showAluno(D.open);return}
