@@ -2,8 +2,11 @@
 # Apaga o PIN de um celular (a agenda continua guardada). Na próxima vez, o app pede um PIN novo.
 set -euo pipefail
 # Limpa a chave colada (espaços, quebras de linha, aspas, "Bearer").
-CLOUDFLARE_API_TOKEN=$(printf '%s' "${CLOUDFLARE_API_TOKEN:-}" | tr -d '[:space:]"'"'" | sed 's/^Bearer//I')
+# Se colaram o comando de teste do Cloudflare (curl ... Bearer CHAVE), pega só a chave e o ID da conta.
+BRUTO=$(printf '%s' "${CLOUDFLARE_API_TOKEN:-}" | tr -d '[:space:]"'"'"'\\')
+CLOUDFLARE_API_TOKEN=$(printf '%s' "$BRUTO" | sed 's/.*[Bb]earer//')
 CLOUDFLARE_ACCOUNT_ID=$(printf '%s' "${CLOUDFLARE_ACCOUNT_ID:-}" | tr -d '[:space:]"'"'")
+if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then CLOUDFLARE_ACCOUNT_ID=$(printf '%s' "$BRUTO" | grep -oE '/accounts/[0-9a-f]{32}' | head -1 | cut -d/ -f3 || true); fi
 export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
 [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::O segredo CLOUDFLARE_API_TOKEN está vazio."; exit 1; }
 API="${CF_API:-https://api.cloudflare.com/client/v4}"
