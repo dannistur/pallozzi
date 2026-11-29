@@ -104,6 +104,9 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;j
 .lg .er{color:#ffc2b8;font-weight:700;min-height:26px}
 .loc{display:inline-block;font:700 14px/1 Barlow,sans-serif;border-radius:7px;padding:4px 7px;margin-right:6px;vertical-align:middle;white-space:nowrap;color:#fff;background:#6b7280}
 .loc.l0{background:#2563a8}.loc.l1{background:#1f8a4c}.loc.l2{background:#c2611a}.loc.l3{background:#7a4bb0}.loc.l4{background:#a33a5b}
+.bl0{--lc:#2563a8}.bl1{--lc:#1f8a4c}.bl2{--lc:#c2611a}.bl3{--lc:#7a4bb0}.bl4{--lc:#a33a5b}
+.lpk button.lcol{background:color-mix(in srgb,var(--lc) 18%,var(--card));border-color:color-mix(in srgb,var(--lc) 70%,transparent)}
+.lpk button.lcol.on{background:var(--lc);border-color:var(--lc);color:#fff}
 .lpk{display:flex;flex-wrap:wrap;gap:8px}
 .lpk button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;font-weight:700;font-size:17px;min-height:48px}
 .lpk.need button{border-color:var(--miss);border-style:dashed}
@@ -449,7 +452,7 @@ function drawForm(){const a=draft,sl=slots();
  open(`<h2>${a.isNew?'Novo aluno':'Editar aluno'}</h2>
  <div style="text-align:center">${a.foto?`<img class="av big" src="${esc(a.foto)}" alt="">`:`<span class="av big">${esc(a.nome?ini(a):'+')}</span>`}
  <label class="btn" style="display:inline-flex;margin:0 auto">${a.foto?'Trocar foto':'Pôr foto'}<input type="file" id="fFoto" accept="image/*" hidden></label></div>
- <label>Onde joga <span style="color:var(--miss)">*</span></label><div class="lpk">${locs().map(x=>`<button type="button" class="${a.local===x?'on':''}" data-loc="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+ <label>Onde joga <span style="color:var(--miss)">*</span></label><div class="lpk">${locs().map((x,i)=>`<button type="button" class="lcol bl${i%5} ${a.local===x?'on':''}" data-loc="${esc(x)}">${esc(x)}</button>`).join('')}</div>
  <label for="fNome">Nome</label><input type="text" id="fNome" value="${esc(a.nome)}" autocomplete="off">
  <label for="fCel">Celular (WhatsApp)</label><input type="tel" id="fCel" value="${esc(a.cel)}" placeholder="(19) 99999-9999">
  <label for="fVal">Paga por mês R$</label><input type="number" id="fVal" inputmode="decimal" value="${esc(a.valor)}">
