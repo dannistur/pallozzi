@@ -1,0 +1,67 @@
+name: Servidor na nuvem
+
+# Instala o servidor no Cloudflare assim que o segredo CLOUDFLARE_API_TOKEN existir.
+# Enquanto não existe, roda de hora em hora só para conferir e termina sem erro.
+on:
+  push:
+    branches: [main]
+    paths: ["cloudflare/**", ".github/workflows/servidor.yml"]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: servidor
+  cancel-in-progress: false
+
+jobs:
+  instalar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir a chave e a versão
+        id: conf
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          EVENTO: ${{ github.event_name }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "rodar=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::Falta o segredo CLOUDFLARE_API_TOKEN (Settings > Secrets and variables > Actions). Assim que ele existir, o servidor é instalado sozinho."
+            exit 0
+          fi
+          VER=$(cat cloudflare/worker.js cloudflare/instalar.sh | sha256sum | cut -c1-16)
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          if [ "$EVENTO" = "schedule" ] && [ "$(cat cloudflare/.instalado 2>/dev/null)" = "$VER" ]; then
+            echo "rodar=0" >> "$GITHUB_OUTPUT"; echo "Já instalado nesta versão."
+          else
+            echo "rodar=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar no Cloudflare
+        if: steps.conf.outputs.rodar == '1'
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bash instalar.sh
+
+      - name: Gravar o endereço no app
+        if: steps.conf.outputs.rodar == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.conf.outputs.ver }}
+        run: |
+          echo "$VER" > cloudflare/.instalado
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config.js cloudflare/.instalado
+          if git diff --cached --quiet; then echo "Nada mudou."; exit 0; fi
+          git commit -m "Servidor instalado ($VER)"
+          git push
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null || echo "::notice::O site atualiza na próxima publicação."

@@ -1,0 +1,23 @@
+name: Esqueci o PIN
+
+# Apaga só o PIN (a agenda continua guardada). Depois, o app pede um PIN novo.
+on:
+  workflow_dispatch:
+    inputs:
+      celular:
+        description: "Celular do professor (só números, com DDD)"
+        required: true
+        default: "19988990747"
+
+jobs:
+  resetar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apagar o PIN
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CELULAR: ${{ inputs.celular }}
+        run: bash resetar-pin.sh
