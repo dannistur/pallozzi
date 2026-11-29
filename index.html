@@ -106,6 +106,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;j
 .loc.l0{background:#2563a8}.loc.l1{background:#1f8a4c}.loc.l2{background:#c2611a}.loc.l3{background:#7a4bb0}.loc.l4{background:#a33a5b}
 .lpk{display:flex;flex-wrap:wrap;gap:8px}
 .lpk button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;font-weight:700;font-size:17px;min-height:48px}
+.lpk.need button{border-color:var(--miss);border-style:dashed}
+.need-msg{color:var(--miss);font-weight:700;font-size:16px;margin-top:6px}
 .lpk button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .arow{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}
 .arow .card{margin:0;flex:1}
@@ -447,7 +449,7 @@ function drawForm(){const a=draft,sl=slots();
  open(`<h2>${a.isNew?'Novo aluno':'Editar aluno'}</h2>
  <div style="text-align:center">${a.foto?`<img class="av big" src="${esc(a.foto)}" alt="">`:`<span class="av big">${esc(a.nome?ini(a):'+')}</span>`}
  <label class="btn" style="display:inline-flex;margin:0 auto">${a.foto?'Trocar foto':'Pôr foto'}<input type="file" id="fFoto" accept="image/*" hidden></label></div>
- <label>Onde joga</label><div class="lpk">${locs().map(x=>`<button type="button" class="${a.local===x?'on':''}" data-loc="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+ <label>Onde joga <span style="color:var(--miss)">*</span></label><div class="lpk">${locs().map(x=>`<button type="button" class="${a.local===x?'on':''}" data-loc="${esc(x)}">${esc(x)}</button>`).join('')}</div>
  <label for="fNome">Nome</label><input type="text" id="fNome" value="${esc(a.nome)}" autocomplete="off">
  <label for="fCel">Celular (WhatsApp)</label><input type="tel" id="fCel" value="${esc(a.cel)}" placeholder="(19) 99999-9999">
  <label for="fVal">Paga por mês R$</label><input type="number" id="fVal" inputmode="decimal" value="${esc(a.valor)}">
@@ -468,7 +470,9 @@ function msgForm(id,y,m){const a=byId(id);if(!a)return;const t=msgTxt(a,y,m),lin
  <div class="btns"><button class="btn" data-copymsg="1">Copiar mensagem</button><button class="btn" data-close="1">Fechar</button></div>`)}
 function grab(){if(!draft||!$('#fNome'))return;draft.nome=$('#fNome').value;draft.cel=$('#fCel').value;draft.valor=$('#fVal').value;draft.inicio=$('#fIni').value||TODAY;draft.venc=$('#fVc').value;draft.fixo4=!!($('#fFixo')&&$('#fFixo').checked);draft.obs=$('#fObs').value;
  document.querySelectorAll('[data-hd]').forEach(s=>draft.hor[s.dataset.hd].d=Number(s.value));document.querySelectorAll('[data-hh]').forEach(s=>draft.hor[s.dataset.hh].h=s.value)}
-function saveAluno(){grab();const a=draft;if(!a.nome.trim()){toast('Escreva o nome do aluno');return}
+function saveAluno(){grab();const a=draft;
+ if(locs().length&&!a.local){const p=$('.lpk');if(p){p.classList.add('need');if(!p.nextElementSibling||!p.nextElementSibling.classList.contains('need-msg'))p.insertAdjacentHTML('afterend','<p class="need-msg">Escolha onde o aluno joga.</p>');p.scrollIntoView({block:'center',behavior:'smooth'})}toast('Escolha onde o aluno joga');return}
+ if(!a.nome.trim()){toast('Escreva o nome do aluno');return}
  const isNew=a.isNew;delete a.isNew;if(a.fotoNova){a.fv=Date.now();if(nuvemOn()){NV.fq=[...new Set([...(NV.fq||[]),a.id])];nvSave()}}delete a.fotoNova;a.venc=Number(a.venc)||'';a.nome=a.nome.trim();a.hor=a.hor.filter((h,i,l)=>l.findIndex(z=>z.d===h.d&&z.h===h.h)===i);a.valor=Number(String(a.valor).replace(',','.'))||0;
  const clash=a.hor.map(h=>{const o=S.alunos.find(b=>b.id!==a.id&&b.hor.some(z=>z.d===h.d&&z.h===h.h));return o?`${DN[h.d]} ${h.h} já tem ${first(o)}`:''}).filter(Boolean);
  if(isNew)S.alunos.push(a);else S.alunos[S.alunos.findIndex(b=>b.id===a.id)]=a;save();close();render();
